@@ -67,6 +67,13 @@ footer{text-align:center;color:var(--muted);padding:20px 16px 32px;font-size:.9r
 .mini .ic{width:58px;height:58px;border-radius:16px}.mini .ic svg{width:34px;height:34px}
 .gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
 .gal .thumb{margin:0;aspect-ratio:3/4;object-fit:cover;object-position:top;background:#fff}
+.thumb{max-height:260px;object-fit:cover;object-position:top;background:#fff}
+.more{display:block;margin-top:2px;background:var(--accent);color:#1d1600;cursor:pointer;text-align:center}
+:root:not([data-theme="light"]) .more{color:#1d1600}
+.lbx,.lbn{position:absolute;border:0;background:rgba(255,255,255,.92);color:#18332f;border-radius:50%;width:44px;height:44px;font-size:1.5rem;line-height:1;cursor:pointer;z-index:2}
+.lbx{top:calc(12px + env(safe-area-inset-top,0px));left:12px}.lbn{top:50%;transform:translateY(-50%)}
+#lbc{position:absolute;bottom:calc(14px + env(safe-area-inset-bottom,0px));left:0;right:0;text-align:center;color:#fff;font-weight:700}
+#lb{cursor:default}
 </style>
 </head>
 <body>
@@ -87,7 +94,13 @@ footer{text-align:center;color:var(--muted);padding:20px 16px 32px;font-size:.9r
   <div class="grid" id="grid"></div>
 </main>
 
-<div id="lb" onclick="this.style.display='none'"><img id="lbi" alt=""></div>
+<div id="lb" onclick="if(event.target===this)closeG()">
+  <button class="lbx" onclick="closeG()" aria-label="إغلاق">✕</button>
+  <button id="lbp" class="lbn" style="right:8px" onclick="stepG(-1)" aria-label="السابق">›</button>
+  <img id="lbi" alt="">
+  <button id="lbn" class="lbn" style="left:8px" onclick="stepG(1)" aria-label="التالي">‹</button>
+  <div id="lbc"></div>
+</div>
 <footer>جميع الحقوق محفوظة • منجزات النطاق السابع</footer>
 
 <script>
@@ -149,12 +162,20 @@ const items = [
   {i:"medal",t:"حملة يا مال العز",d:"تفعيل الحملة في النطاق السابع – بنات",l:[["عرض الشواهد",D+"1A1kKZbZR82XMIo71wzp6j8DqUzZtm9eu"]]}
 ];
 function btns(l,media){if(!l.length&&media)return "";return `<div class="row">${l.length?l.map(x=>`<a class="btn" href="${x[1]}" target="_blank" rel="noopener">${x[0]}</a>`).join(""):`<span class="btn off">الرابط قريباً</span>`}</div>`}
+const GAL=[];
+function showG(){const a=GAL[window._g];document.getElementById("lbi").src=a[window._i];document.getElementById("lbc").textContent=(window._i+1)+" / "+a.length;const v=a.length>1?"visible":"hidden";document.getElementById("lbp").style.visibility=v;document.getElementById("lbn").style.visibility=v}
+function openG(g,i){window._g=g;window._i=i;showG();document.getElementById("lb").style.display="flex"}
+function stepG(d){const a=GAL[window._g];window._i=(window._i+d+a.length)%a.length;showG()}
+function closeG(){document.getElementById("lb").style.display="none"}
+if(document.addEventListener)document.addEventListener("keydown",e=>{if(document.getElementById("lb").style.display!=="flex")return;if(e.key==="Escape")closeG();if(e.key==="ArrowLeft")stepG(1);if(e.key==="ArrowRight")stepG(-1)});
 function card(c,mini){
   const kids=c.kids?`<div class="sub">${c.kids.map(k=>card(k,true)).join("")}</div>`:"";
-  const img=c.img?`<img class="thumb" src="${c.img}" alt="${c.t}" onclick="document.getElementById('lbi').src=this.src;document.getElementById('lb').style.display='flex'">`:"";
-  const gal=c.imgs?`<div class="gal">${c.imgs.map(x=>`<img class="thumb" src="${x}" alt="${c.t}" onclick="document.getElementById('lbi').src=this.src;document.getElementById('lb').style.display='flex'">`).join("")}</div>`:"";
+  const list=c.imgs||(c.img?[c.img]:null);
+  const g=list?GAL.push(list)-1:-1;
+  const img=list?`<img class="thumb" src="${list[0]}" alt="${c.t}" onclick="openG(${g},0)">`:"";
+  const more=list&&list.length>1?`<a class="btn more" onclick="openG(${g},0)">عرض جميع الصور (${list.length})</a>`:"";
   const show=!(c.kids&&!c.l.length);
-  return `<div class="card ${mini?"mini":""} ${c.kids?"parent":""}"><div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[c.i]||""}</svg></div><h3>${c.t}</h3><p>${c.d}</p>${img}${gal}${show?btns(c.l,!!(c.img||c.imgs)):""}${kids}</div>`;
+  return `<div class="card ${mini?"mini":""} ${c.kids?"parent":""}"><div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[c.i]||""}</svg></div><h3>${c.t}</h3><p>${c.d}</p>${img}${more}${show?btns(c.l,!!list):""}${kids}</div>`;
 }
 if(LOGO)document.getElementById("logo").innerHTML=`<img src="${LOGO}" alt="شعار وزارة التعليم">`;
 document.getElementById("stats").innerHTML = stats.map(s=>`<div class="stat"><b>${s[0]}</b><span>${s[1]}</span></div>`).join("");
